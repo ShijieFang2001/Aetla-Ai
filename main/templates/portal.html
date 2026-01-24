@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DF-Tactical Hub - Tactical Companion Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0A0B0D;
+            color: #00FF41;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .tactical-button {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #00FF41;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.2), transparent);
+            background-size: 200% 100%;
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% { background-position-x: -200%; }
+            100% { background-position-x: 200%; }
+        }
+        
+        .tactical-button:hover {
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.7);
+        }
+        
+        .grid-container {
+            min-height: 100vh;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+        }
+        
+        .header-glow {
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.7);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-green-400">
+    <div class="grid-container">
+        <header class="text-center py-8">
+            <h1 class="text-4xl md:text-6xl font-bold header-glow">DF-Tactical Hub</h1>
+            <p class="mt-4 text-lg text-green-300">Tactical Companion Platform for Delta Force Operations</p>
+        </header>
+        
+        <main class="flex flex-col items-center justify-center px-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl">
+                <a href="/client" class="tactical-button bg-gray-900 hover:bg-gray-800 text-green-400 py-6 px-8 rounded-xl text-center transition-all duration-300 transform hover:scale-105">
+                    <h2 class="text-2xl font-bold mb-2">进入战术指挥中心</h2>
+                    <p class="text-sm">操作员名单与排班系统</p>
+                </a>
+                
+                <a href="/admin" class="tactical-button bg-gray-900 hover:bg-gray-800 text-green-400 py-6 px-8 rounded-xl text-center transition-all duration-300 transform hover:scale-105">
+                    <h2 class="text-2xl font-bold mb-2">管理控制台</h2>
+                    <p class="text-sm">管理员仪表盘与财务报表</p>
+                </a>
+            </div>
+            
+            <div class="mt-16 text-center max-w-2xl">
+                <h3 class="text-2xl font-bold mb-4 header-glow">关于DF战术中心</h3>
+                <p class="mb-4">总部位于中国长沙天心区，我们为精英操作员提供专业的战术陪伴服务。</p>
+                <p class="mb-4">我们的平台将技术娴熟的操作员与需要战略指导和战术专长的团队联系起来。</p>
+                <p class="text-sm text-green-300">安全排班 • 专业操作员 • 精英服务</p>
+            </div>
+        </main>
+        
+        <footer class="text-center py-6 mt-8 text-green-300 text-sm">
+            <p>© 2025 DF-Tactical Hub. All rights reserved. | Secure Tactical Companion Services</p>
+            <p class="mt-2">Located in Kaifu District, Changsha, China</p>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DF-Tactical Hub - Admin Operators</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0A0B0D;
+            color: #00FF41;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .tactical-button {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #00FF41;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.2), transparent);
+            background-size: 200% 100%;
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% { background-position-x: -200%; }
+            100% { background-position-x: 200%; }
+        }
+        
+        .tactical-button:hover {
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.7);
+        }
+        
+        .header-glow {
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.7);
+        }
+        
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: repeat(48, 1fr);
+            gap: 1px;
+            width: 100%;
+            height: 20px;
+            margin-top: 5px;
+        }
+        
+        .schedule-slot {
+            width: 100%;
+            height: 100%;
+            border-radius: 1px;
+        }
+        
+        .slot-available {
+            background-color: #10B981; /* green-500 */
+        }
+        
+        .slot-booked {
+            background-color: #EF4444; /* red-500 */
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: #111827;
+            border: 2px solid #00FF41;
+            border-radius: 0.5rem;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            padding: 1.5rem;
+            position: relative;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 0.5rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #00FF41;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-green-400">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold header-glow mb-4">管理员操作员管理</h1>
+            <p class="text-xl text-green-300">战术操作员控制面板</p>
+        </header>
+        
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-2xl font-bold">操作员名单</h2>
+            <button id="addOperatorBtn" class="tactical-button bg-gray-900 hover:bg-gray-800 text-green-400 py-2 px-6 rounded-xl font-bold transition-all duration-300">
+                添加新操作员
+            </button>
+        </div>
+        
+        <!-- 操作员表格 -->
+        <div class="overflow-x-auto bg-gray-800 bg-opacity-50 rounded-xl border border-green-500 mb-8">
+            <table class="min-w-full text-left">
+                <thead class="border-b border-green-500">
+                    <tr>
+                        <th class="py-3 px-4">ID</th>
+                        <th class="py-3 px-4">头像</th>
+                        <th class="py-3 px-4">姓名</th>
+                        <th class="py-3 px-4">昵称</th>
+                        <th class="py-3 px-4">军衔</th>
+                        <th class="py-3 px-4">价格</th>
+                        <th class="py-3 px-4">胜率</th>
+                        <th class="py-3 px-4">救援</th>
+                        <th class="py-3 px-4">总场次</th>
+                        <th class="py-3 px-4">完成场次</th>
+                        <th class="py-3 px-4">今日收益</th>
+                        <th class="py-3 px-4">本月收益</th>
+                        <th class="py-3 px-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="operatorsTableBody">
+                    <!-- Operators will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 加载指示器 -->
+        <div id="loadingIndicator" class="hidden text-center py-10">
+            <p class="text-xl">正在加载操作员...</p>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑操作员模态框 -->
+    <div id="operatorModal" class="modal hidden">
+        <div class="modal-content max-w-2xl">
+            <span class="close-modal">&times;</span>
+            <h2 id="modalTitle" class="text-2xl font-bold mb-6 header-glow">添加新操作员</h2>
+            <form id="operatorForm">
+                <input type="hidden" id="operatorId">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block mb-2">姓名 *</label>
+                        <input type="text" id="operatorName" class="w-full bg-gray-700 border border-green-500 rounded px-3 py-2 text-green-400" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block mb-2">昵称 *</label>
+                        <input type="text" id="operatorNickname" class="w-full bg-gray-700 border border-green-500 rounded px-3 py-2 text-green-400" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block mb-2">头像URL</label>
+                        <input type="text" id="operatorAvatarUrl" class="w-full bg-gray-700 border border-green-500 rounded px-3 py-2 text-green-400">
+                    </div>
+                    
+                    <div>
+                        <label class="block mb-2">军衔 *</label>
+                        <select id="operatorRank" class="w-full bg-gray-700 border border-green-500 rounded px-3 py-2 text-green-400" required>
+                            <option value="Recruit">列兵</option>
+                            <option value="Private">一等兵</option>
+                            <option value="Private First Class">二等兵</option>
+                            <option value="Lance Corporal">下士</option>
+                            <option value="Corporal">中士</option>
+                            <option value="Sergeant">上士</option>
+                            <option value="Staff Sergeant">军士长</option>
+                            <option value="Gunnery Sergeant">炮士</option>
+                            <option value="Master Sergeant">一级军士长</option>
+                            <option value="First Sergeant">一级上士</option>
+                            <option value="Master Gunnery Sergeant">一级炮士</option>
+                            <option value="Sergeant Major">总军士长</option>
+                            <option value="Warrant Officer">准尉</option>
+                            <option value="Chief Warrant Officer">首席准尉</option>
+                            <option value="Second Lieutenant">少尉</option>
+                            <option value="First Lieutenant">中尉</option>
+                            <option value="Captain">上尉</option>
+                            <option value="Major">少校</option>
+                            <option value="Lieutenant Colonel">中校</option>
+                            <option value="Colonel">上校</option>
+                            <option value="Brigadier General">准将</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block mb-2">价格/小时 *</label>
+                        <input type="number" id="operatorPrice" class="w-full bg-gray-700 border border-green-500 rounded px-3 py-2 text-green-400" required min="0" step="0.01">
+                    </div>
+                    
+                    <div>
+                        <label class="block mb-2">胜率 (%)</label>
+                        <input type="number" id="operatorWinRate" class="w-full bg-gray-700 border border-green-500 rounded px-3 py-2 text-green-400" min="0" max="100" step="0.01">
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-4 mt-6">
+                    <button type="button" id="cancelOperatorBtn" class="tactical-button bg-gray-700 hover:bg-gray-600 text-green-400 py-2 px-6 rounded-xl font-bold transition-all duration-300">
+                        取消
+                    </button>
+                    <button type="submit" id="saveOperatorBtn" class="tactical-button bg-green-700 hover:bg-green-600 text-white py-2 px-6 rounded-xl font-bold transition-all duration-300">
+                        保存操作员
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 操作员详情模态框 -->
+    <div id="detailModal" class="modal hidden">
+        <div class="modal-content max-w-4xl">
+            <span class="close-modal">&times;</span>
+            <div id="operatorDetailContent">
+                <!-- 详细操作员信息将在这里加载 -->
+            </div>
+        </div>
+    </div>
+    
+    <footer class="text-center py-8 mt-12 border-t border-green-800">
+        <p>© 2025 DF战术中心. 保留所有权利。</p>
+        <p class="mt-2">位于中国长沙开福区</p>
+    </footer>
+    
+    <script>
+        // DOM elements
+        const operatorsTableBody = document.getElementById('operatorsTableBody');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const addOperatorBtn = document.getElementById('addOperatorBtn');
+        const operatorModal = document.getElementById('operatorModal');
+        const detailModal = document.getElementById('detailModal');
+        const operatorForm = document.getElementById('operatorForm');
+        const modalTitle = document.getElementById('modalTitle');
+        const closeModals = document.querySelectorAll('.close-modal');
+        const cancelOperatorBtn = document.getElementById('cancelOperatorBtn');
+        
+        // Current operator for editing
+        let currentOperatorId = null;
+        
+        // Load operators on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadOperators();
+        });
+        
+        // Add operator button event
+        addOperatorBtn.addEventListener('click', function() {
+            currentOperatorId = null;
+            document.getElementById('operatorId').value = '';
+            document.getElementById('operatorName').value = '';
+            document.getElementById('operatorNickname').value = '';
+            document.getElementById('operatorAvatarUrl').value = '';
+            document.getElementById('operatorRank').value = 'Private';
+            document.getElementById('operatorPrice').value = '';
+            document.getElementById('operatorWinRate').value = '';
+            modalTitle.textContent = '添加新操作员';
+            operatorModal.classList.remove('hidden');
+        });
+        
+        // Cancel button event
+        cancelOperatorBtn.addEventListener('click', function() {
+            operatorModal.classList.add('hidden');
+        });
+        
+        // Close modals events
+        closeModals.forEach(closeBtn => {
+            closeBtn.addEventListener('click', function() {
+                operatorModal.classList.add('hidden');
+                detailModal.classList.add('hidden');
+            });
+        });
+        
+        // Close modal when clicking outside the content
+        window.addEventListener('click', function(event) {
+            if (event.target === operatorModal) {
+                operatorModal.classList.add('hidden');
+            }
+            if (event.target === detailModal) {
+                detailModal.classList.add('hidden');
+            }
+        });
+        
+        // Form submission
+        operatorForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('operatorName').value,
+                nickname: document.getElementById('operatorNickname').value,
+                avatar_url: document.getElementById('operatorAvatarUrl').value,
+                rank: document.getElementById('operatorRank').value,
+                price: parseFloat(document.getElementById('operatorPrice').value),
+                win_rate: parseFloat(document.getElementById('operatorWinRate').value) || 0
+            };
+            
+            if (currentOperatorId) {
+                // Update existing operator
+                fetch(`/admin/api/operator/${currentOperatorId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('操作员更新成功！');
+                        operatorModal.classList.add('hidden');
+                        loadOperators();
+                    } else {
+                        alert('错误: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('更新操作员时发生错误:', error);
+                    alert('更新操作员时发生错误。');
+                });
+            } else {
+                // Create new operator
+                fetch('/admin/api/operator', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('操作员创建成功！');
+                        operatorModal.classList.add('hidden');
+                        loadOperators();
+                    } else {
+                        alert('错误: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('创建操作员时发生错误:', error);
+                    alert('创建操作员时发生错误。');
+                });
+            }
+        });
+        
+        // Load operators function
+        function loadOperators() {
+            loadingIndicator.classList.remove('hidden');
+            operatorsTableBody.innerHTML = '';
+            
+            fetch('/admin/api/operators')
+                .then(response => response.json())
+                .then(data => {
+                    loadingIndicator.classList.add('hidden');
+                    
+                    if (data.success) {
+                        renderOperators(data.data);
+                    } else {
+                        console.error('Error loading operators:', data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading operators:', error);
+                    loadingIndicator.classList.add('hidden');
+                });
+        }
+        
+        // Render operators table
+        function renderOperators(operators) {
+            operatorsTableBody.innerHTML = '';
+            
+            operators.forEach(operator => {
+                // Calculate availability status based on current schedule
+                const now = new Date();
+                const minutesPastMidnight = now.getHours() * 60 + now.getMinutes();
+                const currentIndex = Math.floor(minutesPastMidnight / 15); // 15-minute intervals
+                const isAvailable = currentIndex < 96 && operator.schedule[currentIndex] === '1';
+                
+                // Calculate schedule preview (48 slots from 96-slot schedule)
+                let scheduleHTML = '<div class="schedule-grid">';
+                for (let i = 0; i < operator.schedule.length; i += 2) {
+                    const slot1 = operator.schedule[i];
+                    const slot2 = i + 1 < operator.schedule.length ? operator.schedule[i + 1] : '0';
+                    const combinedSlot = slot1;
+                    
+                    const slotClass = combinedSlot === '1' ? 'slot-available' : 'slot-booked';
+                    scheduleHTML += `<div class="schedule-slot ${slotClass}"></div>`;
+                }
+                scheduleHTML += '</div>';
+                
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-700 hover:bg-gray-700 hover:bg-opacity-50';
+                row.innerHTML = `
+                    <td class="py-3 px-4">${operator.id}</td>
+                    <td class="py-3 px-4">
+                        <img src="${operator.avatar_url || 'https://via.placeholder.com/40x40/0A0B0D/00FF41?text='+operator.nickname.charAt(0)}" alt="${operator.nickname}" class="w-10 h-10 rounded-full border border-green-500">
+                    </td>
+                    <td class="py-3 px-4">${operator.name}</td>
+                    <td class="py-3 px-4 font-bold">${operator.nickname}</td>
+                    <td class="py-3 px-4">${operator.rank}</td>
+                    <td class="py-3 px-4">¥${operator.price}/hr</td>
+                    <td class="py-3 px-4">${operator.win_rate}%</td>
+                    <td class="py-3 px-4">${operator.evacuations}</td>
+                    <td class="py-3 px-4">${operator.total_sessions}</td>
+                    <td class="py-3 px-4">${operator.completed_sessions}</td>
+                    <td class="py-3 px-4">¥${operator.today_revenue.toFixed(2)}</td>
+                    <td class="py-3 px-4">¥${operator.monthly_revenue.toFixed(2)}</td>
+                    <td class="py-3 px-4">
+                        <div class="flex space-x-2">
+                            <button onclick="editOperator(${operator.id})" class="tactical-button bg-blue-700 hover:bg-blue-600 text-white py-1 px-3 rounded text-sm font-bold transition-all duration-300">
+                                编辑
+                            </button>
+                            <button onclick="viewOperatorDetails(${operator.id})" class="tactical-button bg-green-700 hover:bg-green-600 text-white py-1 px-3 rounded text-sm font-bold transition-all duration-300">
+                                查看
+                            </button>
+                            <button onclick="deleteOperator(${operator.id})" class="tactical-button bg-red-700 hover:bg-red-600 text-white py-1 px-3 rounded text-sm font-bold transition-all duration-300">
+                                删除
+                            </button>
+                        </div>
+                        <div class="mt-2 flex space-x-1">
+                            <button onclick="clockInOperator(${operator.id})" class="tactical-button bg-yellow-700 hover:bg-yellow-600 text-white py-1 px-2 rounded text-xs font-bold transition-all duration-300" title="Clock In">
+                                ⏰上班
+                            </button>
+                            <button onclick="clockOutOperator(${operator.id})" class="tactical-button bg-purple-700 hover:bg-purple-600 text-white py-1 px-2 rounded text-xs font-bold transition-all duration-300" title="Clock Out">
+                                ⏰下班
+                            </button>
+                            <button onclick="setRestOperator(${operator.id})" class="tactical-button bg-indigo-700 hover:bg-indigo-600 text-white py-1 px-2 rounded text-xs font-bold transition-all duration-300" title="Set Rest">
+                                😴休息
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                operatorsTableBody.appendChild(row);
+            });
+        }
+        
+        // Edit operator function
+        function editOperator(operatorId) {
+            fetch(`/admin/api/operator/${operatorId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const operator = data.data;
+                        
+                        currentOperatorId = operator.id;
+                        document.getElementById('operatorId').value = operator.id;
+                        document.getElementById('operatorName').value = operator.name;
+                        document.getElementById('operatorNickname').value = operator.nickname;
+                        document.getElementById('operatorAvatarUrl').value = operator.avatar_url || '';
+                        document.getElementById('operatorRank').value = operator.rank;
+                        document.getElementById('operatorPrice').value = operator.price;
+                        document.getElementById('operatorWinRate').value = operator.win_rate || 0;
+                        
+                        modalTitle.textContent = `Edit Operator: ${operator.nickname}`;
+                        operatorModal.classList.remove('hidden');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading operator:', error);
+                });
+        }
+        
+        // View operator details function
+        function viewOperatorDetails(operatorId) {
+            fetch(`/admin/api/operator/${operatorId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const operator = data.data;
+                        
+                        // Calculate stats
+                        const killDeathRatio = operator.deaths > 0 ? (operator.kills / operator.deaths).toFixed(2) : operator.kills.toFixed(2);
+                        const successRate = operator.evacuations > 0 ? 
+                            ((operator.evacuations / (operator.total_sessions || 1)) * 100).toFixed(1) : '0';
+                        
+                        // Render orders
+                        let ordersHTML = '';
+                        if (operator.orders && operator.orders.length > 0) {
+                            ordersHTML = '<div class="mb-6"><h4 class="text-lg font-bold mb-3 text-green-300">Recent Orders</h4><div class="space-y-3">';
+                            
+                            // Sort orders by date (most recent first) and take last 5
+                            const recentOrders = [...operator.orders].sort((a, b) => 
+                                new Date(b.session_date) - new Date(a.session_date)
+                            ).slice(0, 5);
+                            
+                            recentOrders.forEach(order => {
+                                const statusClass = order.status === 'completed' ? 'text-green-400' : 
+                                                 order.status === 'active' ? 'text-yellow-400' : 'text-red-400';
+                                                 
+
+                                ordersHTML += `
+                                    <div class="bg-gray-700 bg-opacity-50 p-3 rounded-lg">
+                                        <div class="grid grid-cols-2 gap-2 text-sm">
+                                            <div><span class="text-green-300">Customer:</span> ${order.customer_name}</div>
+                                            <div><span class="text-green-300">Status:</span> <span class="${statusClass}">${order.status.toUpperCase()}</span></div>
+                                            <div><span class="text-green-300">Date:</span> ${new Date(order.session_date).toLocaleDateString()}</div>
+                                            <div><span class="text-green-300">Duration:</span> ${order.duration_hours} hrs</div>
+                                            <div class="col-span-2"><span class="text-green-300">Price:</span> ¥${order.price}</div>
+                                            ${order.notes ? `<div class="col-span-2"><span class="text-green-300">Notes:</span> ${order.notes}</div>` : ''}
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            ordersHTML += '</div></div>';
+                        }
+                        
+                        // Render achievements
+                        let achievementsHTML = '';
+                        if (operator.achievements && operator.achievements.length > 0) {
+                            achievementsHTML = '<div class="mb-6"><h4 class="text-lg font-bold mb-3 text-green-300">Recent Achievements</h4><div class="space-y-3">';
+                            
+                            // Take last 5 achievements
+                            const recentAchievements = [...operator.achievements].slice(0, 5);
+                            
+                            recentAchievements.forEach(ach => {
+                                achievementsHTML += `
+                                    <div class="bg-gray-700 bg-opacity-50 p-3 rounded-lg">
+                                        <div class="grid grid-cols-2 gap-2 text-sm">
+                                            <div><span class="text-green-300">Date:</span> ${new Date(ach.session_date).toLocaleDateString()}</div>
+                                            <div><span class="text-green-300">Evacuation:</span> ${ach.evacuations ? 'Success' : 'Failed'}</div>
+                                            <div><span class="text-green-300">K/D/A:</span> ${ach.kills}/${ach.deaths}/${ach.assists}</div>
+                                            ${ach.notes ? `<div class="col-span-2"><span class="text-green-300">Notes:</span> ${ach.notes}</div>` : ''}
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            achievementsHTML += '</div></div>';
+                        }
+                        
+                        // Full schedule display
+                        let fullScheduleHTML = '<div class="mb-6"><h4 class="text-lg font-bold mb-3 text-green-300">Full Schedule (15min intervals)</h4><div class="schedule-grid">';
+                        for (let i = 0; i < operator.schedule.length; i++) {
+                            const slotValue = operator.schedule[i];
+                            const slotClass = slotValue === '1' ? 'slot-available' : 'slot-booked';
+                            fullScheduleHTML += `<div class="schedule-slot ${slotClass}" title="Slot ${i}: ${slotValue === '1' ? 'Available' : 'Booked'}"></div>`;
+                        }
+                        fullScheduleHTML += '</div></div>';
+                        
+                        document.getElementById('operatorDetailContent').innerHTML = `
+                            <div class="max-h-[80vh] overflow-y-auto pr-2">
+                                <div class="flex items-start mb-6">
+                                    <img src="${operator.avatar_url || 'https://via.placeholder.com/96x96/0A0B0D/00FF41?text='+operator.nickname.charAt(0)}" alt="${operator.nickname}" class="w-24 h-24 rounded-full border-2 border-green-500 mr-6">
+                                    <div>
+                                        <h2 class="text-2xl font-bold">${operator.nickname}</h2>
+                                        <p class="text-green-300 text-lg">${operator.name} | ${operator.rank}</p>
+                                        <p class="mt-2">Rate: <span class="text-yellow-400">¥${operator.price}/hr</span></p>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                                    <div class="bg-gray-700 bg-opacity-50 p-4 rounded-lg text-center">
+                                        <p class="text-2xl font-bold">${operator.win_rate}%</p>
+                                        <p class="text-sm text-green-300">Win Rate</p>
+                                    </div>
+                                    <div class="bg-gray-700 bg-opacity-50 p-4 rounded-lg text-center">
+                                        <p class="text-2xl font-bold">${killDeathRatio}</p>
+                                        <p class="text-sm text-green-300">K/D Ratio</p>
+                                    </div>
+                                    <div class="bg-gray-700 bg-opacity-50 p-4 rounded-lg text-center">
+                                        <p class="text-2xl font-bold">${successRate}%</p>
+                                        <p class="text-sm text-green-300">Evac Success</p>
+                                    </div>
+                                    <div class="bg-gray-700 bg-opacity-50 p-4 rounded-lg text-center">
+                                        <p class="text-2xl font-bold">${operator.total_sessions}</p>
+                                        <p class="text-sm text-green-300">Sessions</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-6">
+                                    <h4 class="text-lg font-bold mb-3 text-green-300">Performance Stats</h4>
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                        <div class="bg-gray-700 bg-opacity-50 p-3 rounded-lg text-center">
+                                            <p class="text-xl font-bold">${operator.kills}</p>
+                                            <p class="text-sm text-green-300">Kills</p>
+                                        </div>
+                                        <div class="bg-gray-700 bg-opacity-50 p-3 rounded-lg text-center">
+                                            <p class="text-xl font-bold">${operator.deaths}</p>
+                                            <p class="text-sm text-green-300">Deaths</p>
+                                        </div>
+                                        <div class="bg-gray-700 bg-opacity-50 p-3 rounded-lg text-center">
+                                            <p class="text-xl font-bold">${operator.assists}</p>
+                                            <p class="text-sm text-green-300">Assists</p>
+                                        </div>
+                                        <div class="bg-gray-700 bg-opacity-50 p-3 rounded-lg text-center">
+                                            <p class="text-xl font-bold">${operator.evacuations}</p>
+                                            <p class="text-sm text-green-300">Successful Evacs</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                ${fullScheduleHTML}
+                                
+                                ${ordersHTML}
+                                
+                                ${achievementsHTML}
+                                
+                                <div class="flex justify-between mt-8">
+                                    <button onclick="clockInOperator(${operator.id})" class="tactical-button bg-yellow-700 hover:bg-yellow-600 text-white py-2 px-4 rounded-xl font-bold transition-all duration-300">
+                                        Clock In
+                                    </button>
+                                    <button onclick="clockOutOperator(${operator.id})" class="tactical-button bg-purple-700 hover:bg-purple-600 text-white py-2 px-4 rounded-xl font-bold transition-all duration-300">
+                                        Clock Out
+                                    </button>
+                                    <button onclick="setRestOperator(${operator.id})" class="tactical-button bg-indigo-700 hover:bg-indigo-600 text-white py-2 px-4 rounded-xl font-bold transition-all duration-300">
+                                        Set Rest
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        
+                        detailModal.classList.remove('hidden');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading operator details:', error);
+                });
+        }
+        
+        // Delete operator function
+        function deleteOperator(operatorId) {
+            if (confirm('您确定要删除此操作员吗？此操作无法撤销。')) {
+                fetch(`/admin/api/operator/${operatorId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('操作员删除成功！');
+                        loadOperators();
+                    } else {
+                        alert('错误: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('删除操作员时发生错误:', error);
+                    alert('删除操作员时发生错误。');
+                });
+            }
+        }
+        
+        // Clock in operator function
+        function clockInOperator(operatorId) {
+            const duration = prompt('Enter duration in hours (default 1):', '1');
+            const durationHours = parseFloat(duration) || 1;
+            
+            fetch(`/admin/api/operator/${operatorId}/clock_in`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ duration_hours: durationHours })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('操作员打卡成功！');
+                    loadOperators();
+                } else {
+                    alert('错误: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('操作员打卡时发生错误:', error);
+                alert('操作员打卡时发生错误。');
+            });
+        }
+        
+        // Clock out operator function
+        function clockOutOperator(operatorId) {
+            if (confirm('您确定要为此操作员打卡下班吗？')) {
+                fetch(`/admin/api/operator/${operatorId}/clock_out`, {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('操作员下班打卡成功！');
+                        loadOperators();
+                    } else {
+                        alert('错误: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('操作员下班打卡时发生错误:', error);
+                    alert('操作员下班打卡时发生错误。');
+                });
+            }
+        }
+        
+        // Set rest operator function
+        function setRestOperator(operatorId) {
+            const duration = prompt('Enter rest duration in hours (default 1):', '1');
+            const durationHours = parseFloat(duration) || 1;
+            
+            fetch(`/admin/api/operator/${operatorId}/rest`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ duration_hours: durationHours })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('操作员休息设置成功！');
+                    loadOperators();
+                } else {
+                    alert('错误: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('设置操作员休息时发生错误:', error);
+                alert('设置操作员休息时发生错误。');
+            });
+        }
+        
+        // Allow closing with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                operatorModal.classList.add('hidden');
+                detailModal.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

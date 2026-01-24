@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DF-Tactical Hub - Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #0A0B0D;
+            color: #00FF41;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .tactical-button {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #00FF41;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.2), transparent);
+            background-size: 200% 100%;
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% { background-position-x: -200%; }
+            100% { background-position-x: 200%; }
+        }
+        
+        .tactical-button:hover {
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.7);
+        }
+        
+        .header-glow {
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.7);
+        }
+        
+        .stat-card {
+            background: linear-gradient(145deg, #1a1f25, #0f1115);
+            border: 1px solid #00ff4130;
+            box-shadow: 0 4px 6px rgba(0, 255, 65, 0.1);
+        }
+        
+        .stat-card:hover {
+            box-shadow: 0 8px 15px rgba(0, 255, 65, 0.2);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-green-400">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold header-glow mb-4">管理员仪表板</h1>
+            <p class="text-xl text-green-300">财务与运营分析中心</p>
+        </header>
+        
+        <!-- 统计概览 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card rounded-xl p-6 text-center">
+                <h3 class="text-lg font-bold mb-2 text-green-300">操作员总数</h3>
+                <p id="totalOperators" class="text-3xl font-bold">--</p>
+            </div>
+            
+            <div class="stat-card rounded-xl p-6 text-center">
+                <h3 class="text-lg font-bold mb-2 text-green-300">今日订单数</h3>
+                <p id="todaysOrders" class="text-3xl font-bold">--</p>
+            </div>
+            
+            <div class="stat-card rounded-xl p-6 text-center">
+                <h3 class="text-lg font-bold mb-2 text-green-300">今日收入</h3>
+                <p id="todaysRevenue" class="text-3xl font-bold">--</p>
+            </div>
+            
+            <div class="stat-card rounded-xl p-6 text-center">
+                <h3 class="text-lg font-bold mb-2 text-green-300">平均评分</h3>
+                <p id="avgRating" class="text-3xl font-bold">--</p>
+            </div>
+        </div>
+        
+        <!-- 图表区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- 每日收入趋势图 -->
+            <div class="stat-card rounded-xl p-6">
+                <h3 class="text-xl font-bold mb-4 text-center">收入趋势（最近30天）- 每日</h3>
+                <canvas id="dailyRevenueChart"></canvas>
+            </div>
+            
+            <!-- 每小时收入趋势图 -->
+            <div class="stat-card rounded-xl p-6">
+                <h3 class="text-xl font-bold mb-4 text-center">收入趋势（最近24小时）- 每小时</h3>
+                <canvas id="hourlyRevenueChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- 第二行图表 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- 操作员贡献图 -->
+            <div class="stat-card rounded-xl p-6">
+                <h3 class="text-xl font-bold mb-4 text-center">操作员贡献</h3>
+                <canvas id="contributionChart"></canvas>
+            </div>
+            
+            <!-- 空白占位符或可扩展区域 -->
+            <div class="stat-card rounded-xl p-6">
+                <h3 class="text-xl font-bold mb-4 text-center">其他统计</h3>
+                <canvas id="otherStatsChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- 操作按钮 -->
+        <div class="flex flex-wrap justify-center gap-4 mb-8">
+            <a href="/admin/operators" class="tactical-button bg-gray-900 hover:bg-gray-800 text-green-400 py-3 px-6 rounded-xl font-bold transition-all duration-300">
+                管理操作员
+            </a>
+            <button id="refreshDataBtn" class="tactical-button bg-blue-700 hover:bg-blue-600 text-white py-3 px-6 rounded-xl font-bold transition-all duration-300">
+                刷新数据
+            </button>
+        </div>
+        
+        <!-- 最近评价 -->
+        <div class="stat-card rounded-xl p-6">
+            <h3 class="text-xl font-bold mb-4 text-center">最近评价</h3>
+            <div id="recentReviews" class="space-y-4">
+                <!-- 评价将在此处加载 -->
+            </div>
+        </div>
+    </div>
+    
+    <footer class="text-center py-8 mt-12 border-t border-green-800">
+        <p>© 2025 DF战术中心. 保留所有权利。</p>
+        <p class="mt-2">位于中国长沙开福区</p>
+    </footer>
+    
+    <script>
+        // DOM elements
+        const totalOperatorsEl = document.getElementById('totalOperators');
+        const todaysOrdersEl = document.getElementById('todaysOrders');
+        const todaysRevenueEl = document.getElementById('todaysRevenue');
+        const avgRatingEl = document.getElementById('avgRating');
+        const recentReviewsEl = document.getElementById('recentReviews');
+        const refreshDataBtn = document.getElementById('refreshDataBtn');
+        
+        // Chart variables
+        let dailyRevenueChart, hourlyRevenueChart, contributionChart, otherStatsChart;
+        
+        // Load dashboard data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboardData();
+        });
+        
+        // Refresh button event
+        refreshDataBtn.addEventListener('click', function() {
+            loadDashboardData();
+        });
+        
+        // Load dashboard data function
+        async function loadDashboardData() {
+            try {
+                // Load stats
+                const statsResponse = await fetch('/admin/api/dashboard/stats');
+                if (statsResponse.ok) {
+                    const statsData = await statsResponse.json();
+                    if (statsData.success) {
+                        totalOperatorsEl.textContent = statsData.data.total_operators;
+                        todaysOrdersEl.textContent = statsData.data.todays_orders;
+                        todaysRevenueEl.textContent = `¥${statsData.data.todays_revenue.toFixed(2)}`;
+                        avgRatingEl.textContent = statsData.data.avg_rating ? statsData.data.avg_rating.toFixed(2) : '--';
+                    }
+                }
+                
+                // Load chart data
+                const chartsResponse = await fetch('/admin/api/dashboard/charts');
+                if (chartsResponse.ok) {
+                    const chartsData = await chartsResponse.json();
+                    if (chartsData.success) {
+                        renderCharts(chartsData.data);
+                    }
+                }
+                
+                // Load recent reviews
+                const reviewsResponse = await fetch('/admin/api/reviews');
+                if (reviewsResponse.ok) {
+                    const reviewsData = await reviewsResponse.json();
+                    if (reviewsData.success) {
+                        renderReviews(reviewsData.data.slice(0, 5)); // Show last 5 reviews
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                alert('Error loading dashboard data. Please try again.');
+            }
+        }
+        
+        // Render charts function
+        function renderCharts(data) {
+            // Destroy existing charts if they exist
+            if (dailyRevenueChart) {
+                dailyRevenueChart.destroy();
+            }
+            if (hourlyRevenueChart) {
+                hourlyRevenueChart.destroy();
+            }
+            if (contributionChart) {
+                contributionChart.destroy();
+            }
+            if (otherStatsChart) {
+                otherStatsChart.destroy();
+            }
+            
+            // Daily revenue trend chart
+            const dailyRevenueCtx = document.getElementById('dailyRevenueChart').getContext('2d');
+            dailyRevenueChart = new Chart(dailyRevenueCtx, {
+                type: 'line',
+                data: {
+                    labels: data.daily_revenue_trend.dates,
+                    datasets: [{
+                        label: '每日收入 (¥)',
+                        data: data.daily_revenue_trend.amounts,
+                        borderColor: '#00FF41',
+                        backgroundColor: 'rgba(0, 255, 65, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#00FF41'
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 255, 65, 0.1)'
+                            },
+                            ticks: {
+                                color: '#00FF41'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0, 255, 65, 0.1)'
+                            },
+                            ticks: {
+                                color: '#00FF41'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Hourly revenue trend chart
+            const hourlyRevenueCtx = document.getElementById('hourlyRevenueChart').getContext('2d');
+            hourlyRevenueChart = new Chart(hourlyRevenueCtx, {
+                type: 'line',
+                data: {
+                    labels: data.hourly_revenue_trend.hours,
+                    datasets: [{
+                        label: '每小时收入 (¥)',
+                        data: data.hourly_revenue_trend.amounts,
+                        borderColor: '#00E63A',
+                        backgroundColor: 'rgba(0, 230, 58, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#00E63A'
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 230, 58, 0.1)'
+                            },
+                            ticks: {
+                                color: '#00E63A'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0, 230, 58, 0.1)'
+                            },
+                            ticks: {
+                                color: '#00E63A'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Operator contribution chart
+            const contributionCtx = document.getElementById('contributionChart').getContext('2d');
+            contributionChart = new Chart(contributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.operator_contribution.operators,
+                    datasets: [{
+                        data: data.operator_contribution.values,
+                        backgroundColor: [
+                            '#00FF41', '#00E63A', '#00CC33', '#00B32B', 
+                            '#009924', '#00801E', '#006617', '#004D11'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                color: '#00FF41',
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Other stats chart (placeholder for future use)
+            const otherStatsCtx = document.getElementById('otherStatsChart').getContext('2d');
+            otherStatsChart = new Chart(otherStatsCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['数据1', '数据2', '数据3'],
+                    datasets: [{
+                        label: '其他统计',
+                        data: [0, 0, 0],
+                        backgroundColor: 'rgba(0, 255, 65, 0.5)',
+                        borderColor: '#00FF41',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#00FF41'
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 255, 65, 0.1)'
+                            },
+                            ticks: {
+                                color: '#00FF41'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0, 255, 65, 0.1)'
+                            },
+                            ticks: {
+                                color: '#00FF41'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Render reviews function
+        function renderReviews(reviews) {
+            if (reviews.length === 0) {
+                recentReviewsEl.innerHTML = '<p class="text-center text-green-300">暂无最新评价</p>';
+                return;
+            }
+            
+            recentReviewsEl.innerHTML = reviews.map(review => {
+                // Create star rating display
+                let starsHTML = '';
+                for (let i = 1; i <= 5; i++) {
+                    starsHTML += `<span class="${i <= review.rating ? 'text-yellow-400' : 'text-gray-600'}">★</span>`;
+                }
+                
+                return `
+                    <div class="bg-gray-800 bg-opacity-50 p-4 rounded-lg border border-green-500">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="font-bold">${review.operator_nickname}</div>
+                                <div class="text-sm text-green-300">${review.customer_name}</div>
+                            </div>
+                            <div class="text-right">
+                                <div>${starsHTML}</div>
+                                <div class="text-xs text-green-300">${new Date(review.created_at).toLocaleDateString()}</div>
+                            </div>
+                        </div>
+                        <p class="mt-2">${review.comment}</p>
+                        ${review.is_verified ? '<span class="text-xs text-blue-400">Verified</span>' : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

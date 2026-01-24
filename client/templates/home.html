@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DF战术中心 - 首页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        body {
+            background-color: #0A0B0D;
+            color: #00FF41;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .tactical-button {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #00FF41;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.2), transparent);
+            background-size: 200% 100%;
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% { background-position-x: -200%; }
+            100% { background-position-x: 200%; }
+        }
+        
+        .tactical-button:hover {
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.7);
+        }
+        
+        .header-glow {
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.7);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-green-400">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold header-glow mb-4">DF战术中心</h1>
+            <p class="text-xl text-green-300">精英战术陪练服务</p>
+        </header>
+        
+        <section class="mb-16 text-center">
+            <h2 class="text-3xl font-bold mb-6 header-glow">关于DF战术中心</h2>
+            <div class="max-w-3xl mx-auto bg-gray-800 bg-opacity-50 p-8 rounded-xl border border-green-500">
+                <p class="mb-4 text-lg">总部位于中国长沙开福区，我们为精英操作员提供专业的战术陪练服务。</p>
+                <p class="mb-4 text-lg">我们的平台将技术娴熟的操作员与需要战略指导和战术专长的团队联系起来。</p>
+                <p class="mb-6 text-green-300">安全排班 • 专业操作员 • 精英服务</p>
+                
+                <div class="flex flex-col sm:flex-row justify-center items-center gap-4">
+                    <a href="{{ url_for('client.center') }}" class="tactical-button bg-gray-900 hover:bg-gray-800 text-green-400 py-4 px-10 rounded-xl text-xl font-bold transition-all duration-300 transform hover:scale-105">
+                        进入战术指挥中心
+                    </a>
+                    
+                    <button id="contactBtn" class="tactical-button bg-gray-900 hover:bg-gray-800 text-green-400 py-3 px-8 rounded-xl text-lg font-bold transition-all duration-300 transform hover:scale-105">
+                        联系客服下单
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <section class="mb-16">
+            <h2 class="text-3xl font-bold mb-8 text-center header-glow">我们的服务</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-gray-800 bg-opacity-50 p-6 rounded-xl border border-green-500 text-center">
+                    <h3 class="text-xl font-bold mb-3 text-green-300">战术指导</h3>
+                    <p>来自具有丰富作战经验的精英操作员的专业指导。</p>
+                </div>
+                
+                <div class="bg-gray-800 bg-opacity-50 p-6 rounded-xl border border-green-500 text-center">
+                    <h3 class="text-xl font-bold mb-3 text-green-300">战略规划</h3>
+                    <p>针对您的目标量身定制的全面任务规划和执行策略。</p>
+                </div>
+                
+                <div class="bg-gray-800 bg-opacity-50 p-6 rounded-xl border border-green-500 text-center">
+                    <h3 class="text-xl font-bold mb-3 text-green-300">技能提升</h3>
+                    <p>个性化训练计划，提升您的战术能力。</p>
+                </div>
+            </div>
+        </section>
+    </div>
+    
+    <!-- Contact Modal -->
+    <div id="contactModal" class="fixed inset-0 bg-black bg-opacity-75 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 rounded-xl border-2 border-green-500 max-w-md w-full p-8 relative">
+            <button id="closeModal" class="absolute top-4 right-4 text-green-400 hover:text-white text-2xl">&times;</button>
+            <h3 class="text-2xl font-bold mb-6 text-center header-glow">Contact Support</h3>
+            <div class="text-center">
+                <p class="mb-4">Scan the QR code below to contact our customer service:</p>
+                <div class="bg-white p-4 rounded-lg inline-block mb-4">
+                    <!-- Placeholder for QR code -->
+                    <div class="bg-gray-200 border-2 border-dashed rounded-xl w-48 h-48 flex items-center justify-center text-gray-500">
+                        QR Code
+                    </div>
+                </div>
+                <p class="mt-4">Or contact us directly:<br><span class="text-green-400">support@df-tactical.hub</span></p>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="text-center py-8 mt-12 border-t border-green-800">
+        <p>© 2025 DF-Tactical Hub. All rights reserved.</p>
+        <p class="mt-2">Located in Kaifu District, Changsha, China</p>
+    </footer>
+    
+    <script>
+        // Contact modal functionality
+        const contactBtn = document.getElementById('contactBtn');
+        const contactModal = document.getElementById('contactModal');
+        const closeModal = document.getElementById('closeModal');
+        
+        contactBtn.addEventListener('click', () => {
+            contactModal.classList.remove('hidden');
+        });
+        
+        closeModal.addEventListener('click', () => {
+            contactModal.classList.add('hidden');
+        });
+        
+        // Close modal when clicking outside the content
+        contactModal.addEventListener('click', (e) => {
+            if (e.target === contactModal) {
+                contactModal.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
